@@ -1,0 +1,2918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoCAD Pattern Lab — Parametric CAD & Motion Studio</title>
+  <style>
+    :root {
+      --bg-page: #0a1017;
+      --bg-card: #131d29;
+      --bg-panel: #101823;
+      --bg-input: #0c141e;
+      --border-subtle: rgba(148, 184, 218, 0.14);
+      --border-active: rgba(34, 179, 246, 0.55);
+      --text-primary: #eef4fb;
+      --text-secondary: #8ea5bc;
+      --text-muted: #5d738a;
+      --accent: #1ea7f1;
+      --accent-hover: #36b6fa;
+      --accent-btn: #1485c4;
+      --accent-btn-hover: #1a97dd;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(30, 167, 241, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(168, 85, 247, 0.06), transparent 45%),
+        var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .workspace {
+      width: 100%;
+      max-width: 1240px;
+      display: grid;
+      grid-template-columns: minmax(340px, 485px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .workspace.cinema-mode {
+      grid-template-columns: minmax(340px, 570px);
+      justify-content: center;
+    }
+
+    .workspace.cinema-mode .studio-panel {
+      display: none;
+    }
+
+    .lab-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lab-card.playing-glow {
+      border-color: rgba(30, 167, 241, 0.42);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 36px rgba(30, 167, 241, 0.12);
+    }
+
+    .lab-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lab-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: rgba(30, 167, 241, 0.18);
+      border-color: var(--border-active);
+      color: #6bd0ff;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background 0.2s ease;
+    }
+
+    .live-dot.playing {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulseDot 0.8s infinite alternate;
+    }
+
+    .live-dot.recording {
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+      animation: pulseDot 0.5s infinite alternate;
+    }
+
+    @keyframes pulseDot {
+      from { opacity: 0.5; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Shape Select & Pool Switch */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .shape-pool-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .select-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select {
+      width: 100%;
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom-color: rgba(148, 184, 218, 0.12);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 7px 28px 7px 6px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    select:hover, select:focus {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-subtle);
+    }
+
+    select option, select optgroup {
+      background: #131d29;
+      color: var(--text-primary);
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 8px;
+      pointer-events: none;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    /* Motion Transport Bar */
+    .transport-bar {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr auto auto;
+      gap: 7px;
+      align-items: center;
+      background: rgba(9, 15, 22, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 7px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .beat-progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, #1ea7f1, #a855f7);
+      pointer-events: none;
+    }
+
+    .t-btn {
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .t-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(148, 184, 218, 0.28);
+    }
+
+    .t-btn.play-btn {
+      background: linear-gradient(135deg, #1589ca, #1ea7f1);
+      border-color: rgba(107, 208, 255, 0.4);
+      color: #fff;
+    }
+
+    .t-btn.play-btn.is-playing {
+      background: linear-gradient(135deg, #0d9488, #10b981);
+      border-color: rgba(52, 211, 153, 0.5);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.28);
+    }
+
+    .t-btn.rec-btn.is-recording {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.75);
+      color: #fca5a5;
+    }
+
+    /* Canvas Stage */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0a111a;
+      border: 1px solid rgba(148, 184, 218, 0.16);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .canvas-stage:active {
+      cursor: grabbing;
+    }
+
+    canvas#mainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .canvas-floating-tools {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 5px;
+      z-index: 4;
+      opacity: 0.78;
+      transition: opacity 0.2s ease;
+    }
+
+    .canvas-stage:hover .canvas-floating-tools {
+      opacity: 1;
+    }
+
+    .mini-icon-btn {
+      background: rgba(11, 18, 27, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(148, 184, 218, 0.22);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .mini-icon-btn:hover {
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Sliders Grid */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 16px;
+    }
+
+    .oval-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 10px;
+      margin-top: 2px;
+    }
+
+    .oval-divider-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+
+    .slider-control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .slider-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .slider-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: #e2eefb;
+    }
+
+    .lock-btn {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--text-muted);
+      opacity: 0.65;
+      transition: all 0.15s ease;
+      border-radius: 4px;
+    }
+
+    .lock-btn:hover, .lock-btn.locked {
+      opacity: 1;
+      color: var(--warning);
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #273749;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #26b4ff;
+      border: 2px solid #9be0ff;
+      box-shadow: 0 0 8px rgba(38, 180, 255, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #26b4ff;
+      border: 2px solid #9be0ff;
+      box-shadow: 0 0 8px rgba(38, 180, 255, 0.45);
+    }
+
+    /* Action Buttons Row */
+    .export-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .primary-btn {
+      background: var(--accent-btn);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-btn-hover);
+    }
+
+    .primary-btn:active {
+      transform: translateY(1px);
+    }
+
+    .primary-btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .primary-btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .footer-note {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    /* Right Studio Inspector Panel */
+    .studio-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .studio-tabs {
+      display: flex;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 8px 0;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-content {
+      display: none;
+      padding: 18px 20px;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin: 0 0 10px 0;
+      font-weight: 700;
+    }
+
+    /* Video Export Quality Controls */
+    .video-settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .video-select {
+      background: #162231;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-size: 12px;
+      padding: 6px 8px;
+      width: 100%;
+    }
+
+    /* Toggle Chips Grid */
+    .fx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .fx-chip {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+    }
+
+    .fx-chip:hover {
+      border-color: rgba(148, 184, 218, 0.3);
+      color: var(--text-primary);
+    }
+
+    .fx-chip.active {
+      background: rgba(30, 167, 241, 0.12);
+      border-color: var(--border-active);
+      color: #ffffff;
+    }
+
+    .fx-switch {
+      width: 28px;
+      height: 15px;
+      border-radius: 999px;
+      background: #273749;
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .fx-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #8ea5bc;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .fx-chip.active .fx-switch {
+      background: var(--accent);
+    }
+
+    .fx-chip.active .fx-switch::after {
+      transform: translateX(13px);
+      background: #ffffff;
+    }
+
+    /* Theme Swatches */
+    .theme-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .theme-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 7px 11px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+
+    .theme-btn.active {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(30, 167, 241, 0.12);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    /* Presets / Seed History */
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 28px;
+    }
+
+    .seed-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seed-pill:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* AutoCAD Instructions */
+    .cad-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cad-step {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .cad-step-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cad-cmd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      background: rgba(30, 167, 241, 0.15);
+      color: #7dd3fc;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .cad-step-desc {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .cad-step-desc code {
+      color: #a5d6ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .code-box {
+      background: #080d14;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #a5d6ff;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre;
+      margin: 0;
+    }
+
+    /* Telemetry Cards */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #ffffff;
+    }
+
+    .feature-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .feature-list strong {
+      color: var(--text-primary);
+    }
+
+    /* Hidden high-res recording container kept active in compositor */
+    #recMount {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 2px;
+      height: 2px;
+      overflow: hidden;
+      opacity: 0.001;
+      pointer-events: none;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #162435;
+      border: 1px solid var(--border-active);
+      color: #ffffff;
+      padding: 10px 15px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        max-width: 560px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="workspace" id="workspace">
+  <!-- LEFT: MAIN AUTOCAD PATTERN LAB -->
+  <section class="lab-card" id="labCard">
+    <div class="lab-header">
+      <h1 class="lab-title">AutoCAD Pattern Lab</h1>
+      <div class="header-actions">
+        <span class="pill-btn" id="statusBadge" title="Engine Status">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="statusText">READY</span>
+        </span>
+        <button class="pill-btn" id="cinemaBtn" title="Hide side panel for clean video recording">
+          ⤢ Cinema
+        </button>
+      </div>
+    </div>
+
+    <!-- Shape Selector -->
+    <div class="field-group">
+      <div class="field-row-between">
+        <label class="field-label" for="shapeSelect">Shape</label>
+        <div class="shape-pool-actions">
+          <button class="pill-btn" id="ovalPoolBtn" title="Focus Play mode exclusively on the 10 Geometric Oval randomizers">
+            🥚 Ovals Pool: Off
+          </button>
+          <button class="lock-btn" id="lockShapeBtn" title="Lock/Unlock Shape during Play mode">
+            🔓 Auto-Shape
+          </button>
+        </div>
+      </div>
+      <div class="select-wrap">
+        <select id="shapeSelect">
+          <optgroup label="Classic CAD Patterns">
+            <option value="angular-polygon">Angular polygon array</option>
+            <option value="circular-spirograph">Circular spirograph</option>
+            <option value="hypotrochoid-orbit">Hypotrochoid orbit</option>
+            <option value="hexagonal-vortex">Hexagonal vortex</option>
+            <option value="parametric-starburst">Parametric starburst</option>
+            <option value="rib-lattice">Architectural rib lattice</option>
+          </optgroup>
+          <optgroup label="Geometric Ovals Collection (10 Randomizers)">
+            <option value="oval-elliptical-array">Elliptical array</option>
+            <option value="oval-superellipse">Superellipse matrix (Lamé oval)</option>
+            <option value="oval-cassini">Cassini oval orbitals</option>
+            <option value="oval-vesica">Vesica piscis mandorla</option>
+            <option value="oval-lissajous">Lissajous oval weave</option>
+            <option value="oval-guilloche">Guilloché oval rosette</option>
+            <option value="oval-capsule">Stadium capsule lattice</option>
+            <option value="oval-ovoid">Ovoid egg caustic</option>
+            <option value="oval-string-art">Oval string-art envelope</option>
+            <option value="oval-hyperbolic">Hyperbolic oval crown</option>
+          </optgroup>
+        </select>
+        <span class="select-chevron">▾</span>
+      </div>
+    </div>
+
+    <!-- Play / Speed / Randomize / High-Res Record Transport -->
+    <div class="transport-bar">
+      <button class="t-btn play-btn" id="playBtn" title="Auto-cycle random parameters & shape">
+        ▶ Play
+      </button>
+      <button class="t-btn" id="speedBtn" title="Cycle auto-change interval">
+        ⚡ 0.4s
+      </button>
+      <button class="t-btn" id="diceBtn" title="Trigger single random hit">
+        🎲
+      </button>
+      <button class="t-btn rec-btn" id="recBtn" title="Record crisp HD/2K 60fps video">
+        ● REC
+      </button>
+      <div class="beat-progress-bar" id="beatProgressBar"></div>
+    </div>
+
+    <!-- Interactive Canvas -->
+    <div class="canvas-stage" id="canvasStage" title="Drag to pan • Scroll to zoom • Double-click to reset view">
+      <canvas id="mainCanvas"></canvas>
+      <div class="canvas-floating-tools">
+        <button class="mini-icon-btn" id="gridCycleBtn" title="Cycle Grid: Rect / Polar / None">Grid: Rect</button>
+        <button class="mini-icon-btn" id="zoomResetBtn" title="Reset Zoom & Pan">100%</button>
+      </div>
+    </div>
+
+    <!-- Core Sliders (Matching Screenshot + Sides & Twist) -->
+    <div class="sliders-grid">
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Repetitions</span>
+            <span class="slider-val" id="val-repetitions">206</span>
+          </span>
+          <button class="lock-btn" data-lock="repetitions" title="Lock Repetitions">🔓</button>
+        </div>
+        <input type="range" id="slider-repetitions" min="12" max="300" step="1" value="206" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Rotation span</span>
+            <span class="slider-val" id="val-rotationSpan">237°</span>
+          </span>
+          <button class="lock-btn" data-lock="rotationSpan" title="Lock Rotation Span">🔓</button>
+        </div>
+        <input type="range" id="slider-rotationSpan" min="15" max="720" step="1" value="237" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Scale</span>
+            <span class="slider-val" id="val-scale">150%</span>
+          </span>
+          <button class="lock-btn" data-lock="scale" title="Lock Scale">🔓</button>
+        </div>
+        <input type="range" id="slider-scale" min="35" max="195" step="1" value="150" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Radial offset</span>
+            <span class="slider-val" id="val-radialOffset">10</span>
+          </span>
+          <button class="lock-btn" data-lock="radialOffset" title="Lock Radial Offset">🔓</button>
+        </div>
+        <input type="range" id="slider-radialOffset" min="0" max="65" step="1" value="10" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Polygon sides</span>
+            <span class="slider-val" id="val-sides">4</span>
+          </span>
+          <button class="lock-btn" data-lock="sides" title="Lock Sides">🔓</button>
+        </div>
+        <input type="range" id="slider-sides" min="3" max="12" step="1" value="4" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Harmonic twist</span>
+            <span class="slider-val" id="val-twist">0°</span>
+          </span>
+          <button class="lock-btn" data-lock="twist" title="Lock Twist">🔓</button>
+        </div>
+        <input type="range" id="slider-twist" min="-180" max="180" step="1" value="0" />
+      </div>
+    </div>
+
+    <!-- Geometric Oval Randomizers -->
+    <div class="oval-divider">
+      <span class="oval-divider-title">Geometric Oval &amp; Harmonic Randomizers</span>
+      <button class="pill-btn" id="ovalQuickBtn" title="Switch to Oval Pool + Start Play">🥚 Run Ovals</button>
+    </div>
+
+    <div class="sliders-grid">
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Ovality (aspect)</span>
+            <span class="slider-val" id="val-ovality">100%</span>
+          </span>
+          <button class="lock-btn" data-lock="ovality" title="Lock Ovality">🔓</button>
+        </div>
+        <input type="range" id="slider-ovality" min="35" max="100" step="1" value="100" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Ovoid pinch</span>
+            <span class="slider-val" id="val-pinch">0</span>
+          </span>
+          <button class="lock-btn" data-lock="pinch" title="Lock Ovoid Pinch">🔓</button>
+        </div>
+        <input type="range" id="slider-pinch" min="-50" max="50" step="1" value="0" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Skew angle</span>
+            <span class="slider-val" id="val-skew">0°</span>
+          </span>
+          <button class="lock-btn" data-lock="skew" title="Lock Skew">🔓</button>
+        </div>
+        <input type="range" id="slider-skew" min="-42" max="42" step="1" value="0" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <span class="slider-label-wrap">
+            <span>Chord harmonic</span>
+            <span class="slider-val" id="val-chordHarmonic">3</span>
+          </span>
+          <button class="lock-btn" data-lock="chordHarmonic" title="Lock Chord Harmonic">🔓</button>
+        </div>
+        <input type="range" id="slider-chordHarmonic" min="1" max="12" step="1" value="3" />
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="export-row">
+      <button class="primary-btn" id="resetBtn">Reset</button>
+      <button class="primary-btn" id="exportDxfBtn">Export DXF</button>
+      <button class="primary-btn" id="exportSvgBtn">Export SVG</button>
+      <button class="primary-btn secondary" id="saveBookmarkBtn" title="Bookmark current pattern">★ Save</button>
+    </div>
+
+    <p class="footer-note">
+      Preview is schematic. DXF exports individual LINE entities in drawing units.
+    </p>
+  </section>
+
+  <!-- RIGHT: STUDIO INSPECTOR -->
+  <aside class="studio-panel">
+    <div class="studio-tabs">
+      <button class="tab-btn active" data-tab="motion">Motion &amp; Video Studio</button>
+      <button class="tab-btn" data-tab="autocad">AutoCAD Instructions &amp; LISP</button>
+      <button class="tab-btn" data-tab="telemetry">Telemetry &amp; Features</button>
+    </div>
+
+    <!-- TAB 1: MOTION, HIGH-QUALITY VIDEO & FX -->
+    <div class="tab-content active" id="tab-motion">
+      <div>
+        <h2 class="section-title">High-Quality Video Export Settings</h2>
+        <div class="video-settings-grid">
+          <div class="field-group">
+            <label class="field-label" for="videoResSelect">Export Resolution &amp; Bitrate</label>
+            <select class="video-select" id="videoResSelect">
+              <option value="1080sq">1080 × 1080 HD Square (24 Mbps)</option>
+              <option value="1080fhd">1920 × 1080 Full HD 16:9 (28 Mbps)</option>
+              <option value="1440sq">1440 × 1440 2K Ultra (36 Mbps)</option>
+              <option value="1080reels">1080 × 1920 Vertical 9:16 (24 Mbps)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="videoCodecSelect">Codec / Container</label>
+            <select class="video-select" id="videoCodecSelect">
+              <option value="vp9">WebM VP9 (Ultra Crisp 60fps)</option>
+              <option value="mp4">MP4 H.264 (If browser supports)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">Motion Design Effects</h2>
+        <div class="fx-grid" id="fxGrid">
+          <div class="fx-chip active" data-fx="smoothMorph">
+            <span>Smooth Morph</span><span class="fx-switch"></span>
+          </div>
+          <div class="fx-chip active" data-fx="trails">
+            <span>Phosphor Trails</span><span class="fx-switch"></span>
+          </div>
+          <div class="fx-chip active" data-fx="shockwave">
+            <span>Beat Shockwave</span><span class="fx-switch"></span>
+          </div>
+          <div class="fx-chip active" data-fx="bloom">
+            <span>Kinetic Bloom</span><span class="fx-switch"></span>
+          </div>
+          <div class="fx-chip active" data-fx="hud">
+            <span>Motion HUD</span><span class="fx-switch"></span>
+          </div>
+          <div class="fx-chip" data-fx="autoPalette">
+            <span>Auto-Cycle Color</span><span class="fx-switch"></span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">Render Theme</h2>
+        <div class="theme-row" id="themeRow">
+          <button class="theme-btn active" data-theme="cad-white">
+            <span class="swatch" style="background:#eef4ff"></span>CAD White
+          </button>
+          <button class="theme-btn" data-theme="blueprint">
+            <span class="swatch" style="background:#38bdf8"></span>Blueprint Cyan
+          </button>
+          <button class="theme-btn" data-theme="cyber-neon">
+            <span class="swatch" style="background:linear-gradient(135deg,#22d3ee,#a855f7)"></span>Cyber Neon
+          </button>
+          <button class="theme-btn" data-theme="solar">
+            <span class="swatch" style="background:linear-gradient(135deg,#fde047,#f97316)"></span>Solar Amber
+          </button>
+          <button class="theme-btn" data-theme="emerald">
+            <span class="swatch" style="background:linear-gradient(135deg,#34d399,#06b6d4)"></span>Matrix Green
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">One-Click Studio Presets</h2>
+        <div class="export-row">
+          <button class="primary-btn secondary" id="presetReelBtn">🎬 Kinetic Oval Reel (0.4s + Neon)</button>
+          <button class="primary-btn secondary" id="presetBlueprintBtn">📐 Blueprint Classic</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-row-between" style="margin-bottom: 8px;">
+          <h2 class="section-title" style="margin:0;">Saved Bookmarks &amp; Recent Seeds</h2>
+          <button class="pill-btn" id="clearHistoryBtn">Clear</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <span class="field-label" id="historyPlaceholder">Press Play or ★ Save to capture patterns here.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: AUTOCAD STEP-BY-STEP INSTRUCTIONS (Stable DOM nodes!) -->
+    <div class="tab-content" id="tab-autocad">
+      <div>
+        <h2 class="section-title">Live Step-by-Step AutoCAD Workflow</h2>
+        <div class="cad-steps" id="cadStepsContainer">
+          <div class="cad-step">
+            <div class="cad-step-title">
+              <span>1. Initialize Drawing Units &amp; Origin</span>
+              <span class="cad-cmd">UNITS → LIMITS</span>
+            </div>
+            <div class="cad-step-desc">
+              Set units to Decimal (precision 0.000). Run <code>LIMITS</code> from <code>-150,-150</code> to <code>150,150</code>, then <code>ZOOM → A</code> and toggle Object Snap off (<code>F3</code>).
+            </div>
+          </div>
+          <div class="cad-step">
+            <div class="cad-step-title">
+              <span>2. Construct Base "<span id="cadValShapeName">Angular polygon array</span>" Profile</span>
+              <span class="cad-cmd" id="cadValCmd2">PLINE / ELLIPSE</span>
+            </div>
+            <div class="cad-step-desc">
+              Sketch the base <span id="cadValSides">4</span>-vertex / harmonic profile at radius <code id="cadValBaseRadius">93.0</code> units (Scale <code id="cadValScale">150%</code>), applying vertical ovality <code id="cadValOvality">100%</code> (<span id="cadValOvalCmd">uniform</span>).
+            </div>
+          </div>
+          <div class="cad-step">
+            <div class="cad-step-title">
+              <span>3. Apply Eccentric Radial Offset</span>
+              <span class="cad-cmd">MOVE</span>
+            </div>
+            <div class="cad-step-desc">
+              Select the base profile, run <code>MOVE</code>, pick base point <code>0,0</code>, and enter displacement <code id="cadValOffset">@10,3.5</code> to sculpt the central aperture.
+            </div>
+          </div>
+          <div class="cad-step">
+            <div class="cad-step-title">
+              <span>4. Generate Polar Array Sweep</span>
+              <span class="cad-cmd">ARRAYPOLAR</span>
+            </div>
+            <div class="cad-step-desc">
+              Run <code>ARRAYPOLAR</code> around <code>0,0</code>. Set <strong>Items (I)</strong> = <code id="cadValReps">206</code>, <strong>Angle to Fill (F)</strong> = <code id="cadValSpan">237°</code> (step Δθ = <code id="cadValStep">1.16°</code>), <strong>Rotate Items</strong> = <code>Yes</code>.
+            </div>
+          </div>
+          <div class="cad-step">
+            <div class="cad-step-title">
+              <span>5. Explode &amp; Import Exact DXF</span>
+              <span class="cad-cmd">EXPLODE / OPEN</span>
+            </div>
+            <div class="cad-step-desc">
+              Run <code>EXPLODE</code> to convert into raw <code>LINE</code> entities (<span id="cadValLines">824</span> lines, twist <code id="cadValTwist">0°</code>, skew <code id="cadValSkew">0°</code>), or click <strong>Export DXF</strong> and open directly via <code>OPEN</code>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-row-between" style="margin-bottom: 8px;">
+          <h2 class="section-title" style="margin:0;">Generated AutoLISP Script (.LSP)</h2>
+          <button class="pill-btn active" id="copyLispBtn">📋 Copy AutoLISP</button>
+        </div>
+        <pre class="code-box" id="lispCodeBox"></pre>
+      </div>
+    </div>
+
+    <!-- TAB 3: TELEMETRY & FEATURES -->
+    <div class="tab-content" id="tab-telemetry">
+      <div>
+        <h2 class="section-title">Live CAD Geometry Telemetry</h2>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">LINE Entities (DXF)</div>
+            <div class="metric-val" id="statEntities">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Array Step Angle (Δθ)</div>
+            <div class="metric-val" id="statStepAngle">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Bounding Box (Units)</div>
+            <div class="metric-val" id="statBounds">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Total Wire Length</div>
+            <div class="metric-val" id="statLength">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">10 Geometric Oval Randomizers &amp; Pro Upgrades</h2>
+        <ol class="feature-list">
+          <li><strong>10 Geometric Oval Shape Engines:</strong> Elliptical array, Superellipse matrix, Cassini ovals, Vesica piscis mandorla, Lissajous oval weave, Guilloché oval rosette, Stadium capsule lattice, Ovoid egg caustic, Oval string-art &amp; Hyperbolic oval crown.</li>
+          <li><strong>4 Continuous Oval Modifiers:</strong> Ovality aspect ratio, Ovoid egg pinch, Skew angle, and Chord harmonic — all randomized in Play mode.</li>
+          <li><strong>True 1080p / 2K 60fps Video Export:</strong> Dedicated offscreen high-res recording canvas (<code>1080×1080</code>, <code>1920×1080</code>, <code>1440×1440</code>, or <code>1080×1920</code>) at <code>24–36 Mbps</code> VP9/MP4.</li>
+          <li><strong>Rock-Solid Play Engine (0.4s default):</strong> Sliders, dropdowns, locks, and tabs never halt or glitch Play mode when touched.</li>
+          <li><strong>Motion Design FX:</strong> 60fps interpolation, shape cross-dissolve, phosphor trails, beat shockwave, angular whip &amp; bloom.</li>
+          <li><strong>Cinema Mode, Pan/Zoom, AutoCAD Workflow, AutoLISP &amp; DXF/SVG Exports.</strong></li>
+        </ol>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- High-resolution offscreen recording stage -->
+<div id="recMount">
+  <canvas id="recordCanvas"></canvas>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. STATE & CONSTANTS
+  // =========================================================================
+  const DEFAULT_PARAMS = {
+    repetitions: 206,
+    rotationSpan: 237,
+    scale: 150,
+    radialOffset: 10,
+    sides: 4,
+    twist: 0,
+    ovality: 100,
+    pinch: 0,
+    skew: 0,
+    chordHarmonic: 3
+  };
+
+  const SHAPE_LABELS = {
+    // Classic 6
+    "angular-polygon": "Angular polygon array",
+    "circular-spirograph": "Circular spirograph",
+    "hypotrochoid-orbit": "Hypotrochoid orbit",
+    "hexagonal-vortex": "Hexagonal vortex",
+    "parametric-starburst": "Parametric starburst",
+    "rib-lattice": "Architectural rib lattice",
+    // 10 Geometric Oval Generators
+    "oval-elliptical-array": "Elliptical array",
+    "oval-superellipse": "Superellipse matrix",
+    "oval-cassini": "Cassini oval orbitals",
+    "oval-vesica": "Vesica piscis mandorla",
+    "oval-lissajous": "Lissajous oval weave",
+    "oval-guilloche": "Guilloché oval rosette",
+    "oval-capsule": "Stadium capsule lattice",
+    "oval-ovoid": "Ovoid egg caustic",
+    "oval-string-art": "Oval string-art envelope",
+    "oval-hyperbolic": "Hyperbolic oval crown"
+  };
+
+  const ALL_SHAPE_KEYS = Object.keys(SHAPE_LABELS);
+  const OVAL_SHAPE_KEYS = ALL_SHAPE_KEYS.filter(k => k.startsWith("oval-"));
+  const SPEEDS = [400, 250, 800, 1200, 2000];
+  const THEMES = ["cad-white", "blueprint", "cyber-neon", "solar", "emerald"];
+  const GRIDS = ["rect", "polar", "none"];
+
+  const VIDEO_PRESETS = {
+    "1080sq":    { w: 1080, h: 1080, bps: 24_000_000, label: "1080p" },
+    "1080fhd":   { w: 1920, h: 1080, bps: 28_000_000, label: "FHD" },
+    "1440sq":    { w: 1440, h: 1440, bps: 36_000_000, label: "2K" },
+    "1080reels": { w: 1080, h: 1920, bps: 24_000_000, label: "9:16" }
+  };
+
+  const state = {
+    shape: "angular-polygon",
+    ovalPoolOnly: false,
+    params: { ...DEFAULT_PARAMS },
+    renderParams: { ...DEFAULT_PARAMS },
+    tween: {
+      active: false,
+      startTime: 0,
+      duration: 320,
+      from: { ...DEFAULT_PARAMS },
+      to: { ...DEFAULT_PARAMS }
+    },
+    shapeTransition: {
+      active: false,
+      prevShape: "angular-polygon",
+      startTime: 0,
+      duration: 210
+    },
+    playing: false,
+    speedIndex: 0, // 400ms (0.4s)
+    lastBeatTime: 0,
+    beatPulse: 0,
+    whipAngle: 0,
+    activeDragSlider: null,
+    isSelectFocused: false,
+    activeTab: "motion",
+    isHoveringHistory: false,
+    locks: {
+      shape: false,
+      repetitions: false,
+      rotationSpan: false,
+      scale: false,
+      radialOffset: false,
+      sides: false,
+      twist: false,
+      ovality: false,
+      pinch: false,
+      skew: false,
+      chordHarmonic: false
+    },
+    fx: {
+      smoothMorph: true,
+      trails: true,
+      shockwave: true,
+      bloom: true,
+      hud: true,
+      autoPalette: false
+    },
+    theme: "cad-white",
+    gridIndex: 0,
+    view: {
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      dragging: false,
+      pointerId: null,
+      dragStartX: 0,
+      dragStartY: 0,
+      panStartX: 0,
+      panStartY: 0
+    },
+    history: [],
+    recorder: {
+      active: false,
+      mediaRecorder: null,
+      chunks: [],
+      startTime: 0,
+      width: 1080,
+      height: 1080,
+      ext: "webm"
+    }
+  };
+
+  // =========================================================================
+  // 2. DOM REFERENCES
+  // =========================================================================
+  const workspace = document.getElementById("workspace");
+  const labCard = document.getElementById("labCard");
+  const liveDot = document.getElementById("liveDot");
+  const statusText = document.getElementById("statusText");
+  const cinemaBtn = document.getElementById("cinemaBtn");
+
+  const shapeSelect = document.getElementById("shapeSelect");
+  const ovalPoolBtn = document.getElementById("ovalPoolBtn");
+  const ovalQuickBtn = document.getElementById("ovalQuickBtn");
+  const lockShapeBtn = document.getElementById("lockShapeBtn");
+  const playBtn = document.getElementById("playBtn");
+  const speedBtn = document.getElementById("speedBtn");
+  const diceBtn = document.getElementById("diceBtn");
+  const recBtn = document.getElementById("recBtn");
+  const beatProgressBar = document.getElementById("beatProgressBar");
+
+  const canvasStage = document.getElementById("canvasStage");
+  const mainCanvas = document.getElementById("mainCanvas");
+  const ctx = mainCanvas.getContext("2d", { alpha: false });
+
+  // Preview offscreen buffers
+  const trailCanvas = document.createElement("canvas");
+  const trailCtx = trailCanvas.getContext("2d");
+  const bloomCanvas = document.createElement("canvas");
+  const bloomCtx = bloomCanvas.getContext("2d");
+
+  // High-res video recording offscreen buffers
+  const recordCanvas = document.getElementById("recordCanvas");
+  const recCtx = recordCanvas.getContext("2d", { alpha: false });
+  const recTrailCanvas = document.createElement("canvas");
+  const recTrailCtx = recTrailCanvas.getContext("2d");
+  const recBloomCanvas = document.createElement("canvas");
+  const recBloomCtx = recBloomCanvas.getContext("2d");
+
+  const videoResSelect = document.getElementById("videoResSelect");
+  const videoCodecSelect = document.getElementById("videoCodecSelect");
+  const gridCycleBtn = document.getElementById("gridCycleBtn");
+  const zoomResetBtn = document.getElementById("zoomResetBtn");
+
+  const resetBtn = document.getElementById("resetBtn");
+  const exportDxfBtn = document.getElementById("exportDxfBtn");
+  const exportSvgBtn = document.getElementById("exportSvgBtn");
+  const saveBookmarkBtn = document.getElementById("saveBookmarkBtn");
+
+  const lispCodeBox = document.getElementById("lispCodeBox");
+  const copyLispBtn = document.getElementById("copyLispBtn");
+  const historyList = document.getElementById("historyList");
+  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+  const statEntities = document.getElementById("statEntities");
+  const statStepAngle = document.getElementById("statStepAngle");
+  const statBounds = document.getElementById("statBounds");
+  const statLength = document.getElementById("statLength");
+  const toastEl = document.getElementById("toast");
+
+  const SLIDERS = {
+    repetitions:   { el: document.getElementById("slider-repetitions"),   val: document.getElementById("val-repetitions"),   unit: "" },
+    rotationSpan:  { el: document.getElementById("slider-rotationSpan"),  val: document.getElementById("val-rotationSpan"),  unit: "°" },
+    scale:         { el: document.getElementById("slider-scale"),         val: document.getElementById("val-scale"),         unit: "%" },
+    radialOffset:  { el: document.getElementById("slider-radialOffset"),  val: document.getElementById("val-radialOffset"),  unit: "" },
+    sides:         { el: document.getElementById("slider-sides"),         val: document.getElementById("val-sides"),         unit: "" },
+    twist:         { el: document.getElementById("slider-twist"),         val: document.getElementById("val-twist"),         unit: "°" },
+    ovality:       { el: document.getElementById("slider-ovality"),       val: document.getElementById("val-ovality"),       unit: "%" },
+    pinch:         { el: document.getElementById("slider-pinch"),         val: document.getElementById("val-pinch"),         unit: "" },
+    skew:          { el: document.getElementById("slider-skew"),          val: document.getElementById("val-skew"),          unit: "°" },
+    chordHarmonic: { el: document.getElementById("slider-chordHarmonic"), val: document.getElementById("val-chordHarmonic"), unit: "" }
+  };
+
+  // =========================================================================
+  // 3. UTILITIES & EASING
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+
+  function easeOutBack(t) {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // =========================================================================
+  // 4. PARAMETRIC CAD GENERATORS (6 CLASSIC + 10 GEOMETRIC OVALS)
+  // =========================================================================
+  function warpPoint(x, y, ovality, pinch, tanSkew) {
+    let wy = y * ovality;
+    if (pinch !== 0) {
+      const f = Math.max(0.35, Math.min(1.65, 1 + (pinch / 100) * (x / 85)));
+      wy *= f;
+    }
+    const wx = tanSkew !== 0 ? x + wy * tanSkew : x;
+    return [wx, wy];
+  }
+
+  function applyOvalTransform(segments, p) {
+    const ovality = (p.ovality ?? 100) / 100;
+    const pinch = p.pinch ?? 0;
+    const skewDeg = Math.max(-42, Math.min(42, p.skew ?? 0));
+    if (Math.abs(ovality - 1) < 0.001 && Math.abs(pinch) < 0.1 && Math.abs(skewDeg) < 0.1) {
+      return segments;
+    }
+    const tanSkew = (skewDeg * Math.PI) / 180 ? Math.tan((skewDeg * Math.PI) / 180) : 0;
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const [nx1, ny1] = warpPoint(seg.x1, seg.y1, ovality, pinch, tanSkew);
+      const [nx2, ny2] = warpPoint(seg.x2, seg.y2, ovality, pinch, tanSkew);
+      seg.x1 = nx1; seg.y1 = ny1;
+      seg.x2 = nx2; seg.y2 = ny2;
+    }
+    return segments;
+  }
+
+  function generateSegments(shapeName, p) {
+    const reps = Math.max(4, Math.round(p.repetitions));
+    const spanRad = (p.rotationSpan * Math.PI) / 180;
+    const s = p.scale / 100;
+    const offset = p.radialOffset;
+    const sides = Math.max(3, Math.round(p.sides));
+    const twistRad = (p.twist * Math.PI) / 180;
+    const harm = Math.max(1, Math.round(p.chordHarmonic ?? 3));
+    const denom = Math.max(1, reps - 1);
+    const segments = [];
+
+    // Helper: append closed polyline ring
+    function pushRing(pts, t) {
+      for (let k = 0; k < pts.length; k++) {
+        const a = pts[k];
+        const b = pts[(k + 1) % pts.length];
+        segments.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], t });
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // CLASSIC 6 SHAPES
+    // -----------------------------------------------------------------------
+    if (shapeName === "angular-polygon") {
+      const baseR = 62 * s;
+      let basePoly;
+      if (sides === 4) {
+        basePoly = [
+          [0.01, 0.06],
+          [0.94, -0.28],
+          [0.34, 0.87],
+          [-0.55, 0.17]
+        ];
+      } else {
+        basePoly = [];
+        for (let k = 0; k < sides; k++) {
+          const a = (k / sides) * Math.PI * 2 + (k % 2 === 0 ? 0.15 : -0.1);
+          const rad = k === 0 ? 0.09 : (k % 2 === 1 ? 0.96 : 0.48);
+          basePoly.push([Math.cos(a) * rad, Math.sin(a) * rad]);
+        }
+      }
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad;
+        const stepScale = 1 + 0.12 * Math.sin(t * Math.PI) * (twistRad / Math.PI);
+        const localTwist = twistRad * t * 0.45;
+        const cosA = Math.cos(theta);
+        const sinA = Math.sin(theta);
+        const ct = Math.cos(localTwist);
+        const st = Math.sin(localTwist);
+
+        const pts = basePoly.map(([vx, vy]) => {
+          const rx = (vx * ct - vy * st) * baseR * stepScale + offset;
+          const ry = (vx * st + vy * ct) * baseR * stepScale + offset * 0.35;
+          return [rx * cosA - ry * sinA, rx * sinA + ry * cosA];
+        });
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "circular-spirograph") {
+      const circleSegs = reps > 190 ? 18 : 24;
+      const baseCircleR = 38 * s;
+      const orbitR = (14 + offset * 0.85) * s;
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad;
+        const r = baseCircleR * (1 + 0.24 * Math.cos(sides * theta + twistRad * t));
+        const cx = orbitR * Math.cos(theta);
+        const cy = orbitR * Math.sin(theta);
+
+        for (let k = 0; k < circleSegs; k++) {
+          const a1 = (k / circleSegs) * Math.PI * 2 + theta * 0.5;
+          const a2 = ((k + 1) / circleSegs) * Math.PI * 2 + theta * 0.5;
+          segments.push({
+            x1: cx + Math.cos(a1) * r, y1: cy + Math.sin(a1) * r,
+            x2: cx + Math.cos(a2) * r, y2: cy + Math.sin(a2) * r,
+            t
+          });
+        }
+      }
+    }
+
+    else if (shapeName === "hypotrochoid-orbit") {
+      const totalPts = Math.min(2200, reps * 8);
+      const R = 56 * s;
+      const r = (56 / sides) * s;
+      const d = (24 + offset * 0.9) * s;
+      const ratio = (R - r) / Math.max(1, r);
+      let prev = null;
+
+      for (let i = 0; i <= totalPts; i++) {
+        const t = i / totalPts;
+        const ang = t * spanRad * 3.5;
+        const rot = t * twistRad;
+        const hx = (R - r) * Math.cos(ang) + d * Math.cos(ratio * ang);
+        const hy = (R - r) * Math.sin(ang) - d * Math.sin(ratio * ang);
+        const x = hx * Math.cos(rot) - hy * Math.sin(rot);
+        const y = hx * Math.sin(rot) + hy * Math.cos(rot);
+        if (prev) segments.push({ x1: prev[0], y1: prev[1], x2: x, y2: y, t });
+        prev = [x, y];
+      }
+
+      const stride = Math.max(1, Math.floor(totalPts / Math.min(reps, 110)));
+      for (let i = 0; i < segments.length - stride; i += stride) {
+        const a = segments[i];
+        const b = segments[(i + stride * harm) % segments.length];
+        segments.push({ x1: a.x1, y1: a.y1, x2: b.x2, y2: b.y2, t: a.t });
+      }
+    }
+
+    else if (shapeName === "hexagonal-vortex") {
+      const polySides = Math.max(3, sides === 4 ? 6 : sides);
+      const outerR = 72 * s;
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad + twistRad * t * 0.6;
+        const r = outerR * Math.pow(1 - t * 0.84, 0.85);
+        const ox = offset * (1 - t) * Math.cos(theta * 0.7);
+        const oy = offset * (1 - t) * Math.sin(theta * 0.7);
+        const pts = [];
+        for (let k = 0; k < polySides; k++) {
+          const a = theta + (k / polySides) * Math.PI * 2;
+          pts.push([ox + Math.cos(a) * r, oy + Math.sin(a) * r]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "parametric-starburst") {
+      const n = Math.max(24, reps);
+      const R = 70 * s;
+      const mult = 1.5 + (sides - 3) * 0.75 + harm * 0.35;
+      const innerR = (10 + offset * 0.75) * s;
+
+      for (let i = 0; i < n; i++) {
+        const t = i / n;
+        const a1 = t * spanRad;
+        const a2 = ((i * mult) % n) / n * spanRad + twistRad;
+        segments.push({ x1: Math.cos(a1) * R, y1: Math.sin(a1) * R, x2: Math.cos(a2) * R, y2: Math.sin(a2) * R, t });
+        const a3 = a1 + Math.PI / sides;
+        segments.push({ x1: Math.cos(a1) * R, y1: Math.sin(a1) * R, x2: Math.cos(a3) * innerR, y2: Math.sin(a3) * innerR, t });
+      }
+    }
+
+    else if (shapeName === "rib-lattice") {
+      const outerR = 72 * s;
+      const innerR = (12 + offset * 0.65) * s;
+      const midR = (outerR + innerR) * 0.52;
+      let prevMid = null, prevOuter = null;
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad;
+        const arch = 1 + 0.18 * Math.sin(sides * theta + twistRad);
+        const pIn = [Math.cos(theta) * innerR * arch, Math.sin(theta) * innerR * arch];
+        const pMid = [Math.cos(theta + twistRad * 0.12) * midR * (1 + 0.12 * Math.cos(sides * theta)), Math.sin(theta + twistRad * 0.12) * midR * (1 + 0.12 * Math.cos(sides * theta))];
+        const pOut = [Math.cos(theta + twistRad * 0.24) * outerR * (1 + 0.08 * Math.sin((sides - 1) * theta)), Math.sin(theta + twistRad * 0.24) * outerR * (1 + 0.08 * Math.sin((sides - 1) * theta))];
+        segments.push({ x1: pIn[0], y1: pIn[1], x2: pMid[0], y2: pMid[1], t });
+        segments.push({ x1: pMid[0], y1: pMid[1], x2: pOut[0], y2: pOut[1], t });
+        if (prevMid && prevOuter) {
+          segments.push({ x1: prevMid[0], y1: prevMid[1], x2: pOut[0], y2: pOut[1], t });
+          segments.push({ x1: prevOuter[0], y1: prevOuter[1], x2: pOut[0], y2: pOut[1], t });
+        }
+        prevMid = pMid;
+        prevOuter = pOut;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 10 NEW GEOMETRIC OVAL GENERATORS
+    // -----------------------------------------------------------------------
+    else if (shapeName === "oval-elliptical-array") {
+      // 1. Swept crisp geometric ellipses around an eccentric center
+      const segs = reps > 180 ? 18 : 26;
+      const a = 62 * s;
+      const b = (22 + harm * 2.6) * s;
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad;
+        const cosA = Math.cos(theta);
+        const sinA = Math.sin(theta);
+        const localScale = 1 + 0.18 * Math.sin(sides * theta + twistRad * t);
+        const pts = [];
+        for (let k = 0; k < segs; k++) {
+          const phi = (k / segs) * Math.PI * 2;
+          const lx = Math.cos(phi) * a * localScale + offset * 0.85;
+          const ly = Math.sin(phi) * b * localScale + offset * 0.25;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "oval-superellipse") {
+      // 2. Lamé Superellipse Matrix (diamond-oval -> ellipse -> squircle-oval)
+      const segs = reps > 170 ? 22 : 30;
+      const a = 68 * s;
+      const b = 38 * s;
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad + twistRad * t * 0.35;
+        const cosA = Math.cos(theta), sinA = Math.sin(theta);
+        const expN = 1.25 + 2.6 * (0.5 + 0.5 * Math.sin(t * Math.PI * harm * 0.5));
+        const power = 2 / expN;
+        const scaleStep = 0.28 + 0.72 * (1 - t * 0.65);
+        const pts = [];
+        for (let k = 0; k < segs; k++) {
+          const phi = (k / segs) * Math.PI * 2;
+          const c = Math.cos(phi), sn = Math.sin(phi);
+          const lx = Math.sign(c) * Math.pow(Math.abs(c), power) * a * scaleStep + offset * 0.5;
+          const ly = Math.sign(sn) * Math.pow(Math.abs(sn), power) * b * scaleStep;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "oval-cassini") {
+      // 3. Cassini Oval Orbitals (dual-focus peanut & geometric ovals)
+      const segs = reps > 160 ? 24 : 32;
+      const baseR = 54 * s;
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad;
+        const cosA = Math.cos(theta), sinA = Math.sin(theta);
+        const u = 1.03 + 0.38 * Math.abs(Math.sin(t * Math.PI * 0.5 * harm + twistRad));
+        const u4 = Math.pow(u, 4);
+        const pts = [];
+        for (let k = 0; k < segs; k++) {
+          const phi = (k / segs) * Math.PI * 2;
+          const c2 = Math.cos(2 * phi);
+          const s2 = Math.sin(2 * phi);
+          const rad = baseR * Math.sqrt(Math.max(0.08, c2 + Math.sqrt(Math.max(0.02, u4 - s2 * s2))));
+          const lx = rad * Math.cos(phi) * 0.85 + offset * 0.45;
+          const ly = rad * Math.sin(phi) * 0.58;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "oval-vesica") {
+      // 4. Vesica Piscis Mandorla (pointed geometric almond ovals)
+      const segsHalf = reps > 180 ? 10 : 14;
+      const a = 70 * s;
+      const b = (24 + harm * 1.9) * s;
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad + twistRad * t * 0.25;
+        const cosA = Math.cos(theta), sinA = Math.sin(theta);
+        const shrink = 0.72 + 0.32 * Math.cos(sides * theta);
+        const pts = [];
+        for (let k = 0; k < segsHalf; k++) {
+          const u = -1 + (2 * k) / segsHalf;
+          const lx = u * a * shrink + offset * 0.6;
+          const ly = (1 - u * u) * b * shrink;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        for (let k = 0; k < segsHalf; k++) {
+          const u = 1 - (2 * k) / segsHalf;
+          const lx = u * a * shrink + offset * 0.6;
+          const ly = -(1 - u * u) * b * shrink;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "oval-lissajous") {
+      // 5. Lissajous Oval Weave
+      const totalPts = Math.min(2000, reps * 8);
+      const a = 72 * s;
+      const b = (38 + offset * 0.4) * s;
+      const pFreq = Math.max(2, sides);
+      const qFreq = pFreq === harm ? harm + 1 : Math.max(1, harm);
+      let prev = null;
+
+      for (let i = 0; i <= totalPts; i++) {
+        const t = i / totalPts;
+        const phi = t * spanRad * 2.5;
+        const rot = t * twistRad * 0.5;
+        const lx = a * Math.cos(pFreq * phi + twistRad);
+        const ly = b * Math.sin(qFreq * phi);
+        const x = lx * Math.cos(rot) - ly * Math.sin(rot);
+        const y = lx * Math.sin(rot) + ly * Math.cos(rot);
+        if (prev) segments.push({ x1: prev[0], y1: prev[1], x2: x, y2: y, t });
+        prev = [x, y];
+      }
+      const stride = Math.max(2, Math.floor(totalPts / Math.min(reps, 100)));
+      for (let i = 0; i < segments.length - stride; i += stride) {
+        const segA = segments[i];
+        const segB = segments[(i + stride * 2) % segments.length];
+        segments.push({ x1: segA.x1, y1: segA.y1, x2: segB.x2, y2: segB.y2, t: segA.t });
+      }
+    }
+
+    else if (shapeName === "oval-guilloche") {
+      // 6. Guilloché Oval Rosette (watchmaking wave ripples on elliptical rings)
+      const rings = Math.min(reps, 96);
+      const segs = 44;
+      const aMax = 74 * s;
+      const bMax = 46 * s;
+      const freq = sides * 2 + harm;
+
+      for (let i = 0; i < rings; i++) {
+        const t = i / Math.max(1, rings - 1);
+        const radScale = 0.25 + 0.78 * t;
+        const rot = t * spanRad * 0.35;
+        const cosA = Math.cos(rot), sinA = Math.sin(rot);
+        const amp = (4 + offset * 0.14) * s * (0.4 + 0.6 * Math.sin(t * Math.PI));
+        const pts = [];
+
+        for (let k = 0; k < segs; k++) {
+          const phi = (k / segs) * Math.PI * 2;
+          const wave = amp * Math.sin(freq * phi + t * twistRad * 2.5);
+          const lx = (aMax * radScale + wave) * Math.cos(phi);
+          const ly = (bMax * radScale + wave * 0.65) * Math.sin(phi);
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "oval-capsule") {
+      // 7. Stadium Capsule Lattice (architectural parallel-straight + semicircular caps)
+      const capSegs = 8;
+      const halfL = 44 * s;
+      const capR = (16 + harm * 1.6) * s;
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad;
+        const cosA = Math.cos(theta), sinA = Math.sin(theta);
+        const stepS = 1 - 0.35 * t * (twistRad / Math.PI);
+        const pts = [];
+
+        for (let k = 0; k <= capSegs; k++) {
+          const phi = -Math.PI / 2 + (k / capSegs) * Math.PI;
+          const lx = halfL * stepS + Math.cos(phi) * capR * stepS + offset * 0.6;
+          const ly = Math.sin(phi) * capR * stepS;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        for (let k = 0; k <= capSegs; k++) {
+          const phi = Math.PI / 2 + (k / capSegs) * Math.PI;
+          const lx = -halfL * stepS + Math.cos(phi) * capR * stepS + offset * 0.6;
+          const ly = Math.sin(phi) * capR * stepS;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "oval-ovoid") {
+      // 8. Ovoid Egg Caustic (Cartesian egg curve swept around eccentric pivot)
+      const segs = reps > 170 ? 20 : 28;
+      const a = 62 * s;
+      const b = 36 * s;
+
+      for (let i = 0; i < reps; i++) {
+        const t = i / denom;
+        const theta = t * spanRad + twistRad * t * 0.2;
+        const cosA = Math.cos(theta), sinA = Math.sin(theta);
+        const pts = [];
+        for (let k = 0; k < segs; k++) {
+          const phi = (k / segs) * Math.PI * 2;
+          const eggMod = 1 - 0.34 * Math.cos(phi);
+          const lx = a * Math.cos(phi) + offset * 0.9;
+          const ly = b * Math.sin(phi) * eggMod + offset * 0.25;
+          pts.push([lx * cosA - ly * sinA, lx * sinA + ly * cosA]);
+        }
+        pushRing(pts, t);
+      }
+    }
+
+    else if (shapeName === "oval-string-art") {
+      // 9. Oval String-Art Envelope (modular chords sculpting hyperbolic caustics)
+      const n = Math.max(36, reps);
+      const a = 74 * s;
+      const b = (42 + offset * 0.35) * s;
+      const mult = 1.5 + harm * 0.65;
+
+      for (let i = 0; i < n; i++) {
+        const t = i / n;
+        const phi1 = t * spanRad;
+        const phi2 = ((i * mult) % n) / n * spanRad + twistRad;
+        segments.push({
+          x1: a * Math.cos(phi1), y1: b * Math.sin(phi1),
+          x2: a * Math.cos(phi2), y2: b * Math.sin(phi2),
+          t
+        });
+      }
+    }
+
+    else if (shapeName === "oval-hyperbolic") {
+      // 10. Hyperbolic Oval Crown (geodesic elliptical diagrid trusses)
+      const n = Math.max(24, Math.min(reps, 180));
+      const aOut = 74 * s, bOut = 46 * s;
+      const aIn = (22 + offset * 0.5) * s, bIn = (14 + offset * 0.3) * s;
+      const jump = Math.max(2, harm + sides);
+
+      for (let i = 0; i < n; i++) {
+        const t = i / n;
+        const phi1 = (i / n) * spanRad;
+        const phiNext = ((i + 1) / n) * spanRad;
+        const phiJump = ((i + jump) / n) * spanRad + twistRad * 0.25;
+
+        const ox1 = aOut * Math.cos(phi1), oy1 = bOut * Math.sin(phi1);
+        const ox2 = aOut * Math.cos(phiNext), oy2 = bOut * Math.sin(phiNext);
+        const ix1 = aIn * Math.cos(phi1), iy1 = bIn * Math.sin(phi1);
+        const ixJ = aIn * Math.cos(phiJump), iyJ = bIn * Math.sin(phiJump);
+
+        segments.push({ x1: ox1, y1: oy1, x2: ox2, y2: oy2, t });
+        segments.push({ x1: ox1, y1: oy1, x2: ix1, y2: iy1, t });
+        segments.push({ x1: ox1, y1: oy1, x2: ixJ, y2: iyJ, t });
+      }
+    }
+
+    return applyOvalTransform(segments, p);
+  }
+
+  // =========================================================================
+  // 5. COLOR THEME RESOLVER
+  // =========================================================================
+  function getSegmentStroke(theme, t, alpha) {
+    if (theme === "cad-white") return `rgba(235, 243, 255, ${alpha})`;
+    if (theme === "blueprint") return `rgba(56, 189, 248, ${alpha})`;
+    if (theme === "cyber-neon") {
+      const r = Math.round(lerp(34, 236, t));
+      const g = Math.round(lerp(211, 72, t));
+      const b = Math.round(lerp(238, 153, t));
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    if (theme === "solar") {
+      const r = Math.round(lerp(253, 249, t));
+      const g = Math.round(lerp(224, 115, t));
+      const b = Math.round(lerp(71, 22, t));
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    if (theme === "emerald") {
+      const r = Math.round(lerp(52, 6, t));
+      const g = Math.round(lerp(211, 182, t));
+      const b = Math.round(lerp(153, 212, t));
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    return `rgba(235, 243, 255, ${alpha})`;
+  }
+
+  function getThemeAccentHex(theme) {
+    switch (theme) {
+      case "blueprint": return "#38bdf8";
+      case "cyber-neon": return "#a855f7";
+      case "solar": return "#f97316";
+      case "emerald": return "#34d399";
+      default: return "#93c5fd";
+    }
+  }
+
+  // =========================================================================
+  // 6. SHARED RENDERER FOR BOTH PREVIEW & HIGH-RES VIDEO EXPORT CANVASES
+  // =========================================================================
+  let cssSize = 440;
+  let dpr = 1;
+
+  function resizeCanvases() {
+    const rect = canvasStage.getBoundingClientRect();
+    cssSize = Math.max(240, Math.round(rect.width));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const px = Math.round(cssSize * dpr);
+    if (mainCanvas.width !== px || mainCanvas.height !== px) {
+      mainCanvas.width = px;
+      mainCanvas.height = px;
+      trailCanvas.width = px;
+      trailCanvas.height = px;
+      bloomCanvas.width = Math.max(120, Math.round(px * 0.5));
+      bloomCanvas.height = Math.max(120, Math.round(px * 0.5));
+    }
+  }
+
+  new ResizeObserver(resizeCanvases).observe(canvasStage);
+  resizeCanvases();
+
+  function drawGrid(targetCtx, width, height, gridType, scaleRef) {
+    // Rich dark backdrop with subtle vignette
+    const grad = targetCtx.createRadialGradient(
+      width * 0.5, height * 0.5, width * 0.05,
+      width * 0.5, height * 0.5, Math.max(width, height) * 0.7
+    );
+    grad.addColorStop(0, "#0d1622");
+    grad.addColorStop(1, "#070c13");
+    targetCtx.fillStyle = grad;
+    targetCtx.fillRect(0, 0, width, height);
+
+    if (gridType === "none") return;
+
+    const minDim = Math.min(width, height);
+    const unitToPx = (minDim / 250) * state.view.zoom;
+    const cx = width * 0.5 + state.view.panX * scaleRef;
+    const cy = height * 0.5 + state.view.panY * scaleRef;
+
+    if (gridType === "rect") {
+      const step = 12.5 * unitToPx;
+      if (step > 6) {
+        targetCtx.strokeStyle = "rgba(148, 184, 218, 0.07)";
+        targetCtx.lineWidth = Math.max(1, scaleRef * 0.8);
+        targetCtx.beginPath();
+        for (let x = cx % step; x < width; x += step) {
+          targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height);
+        }
+        for (let y = cy % step; y < height; y += step) {
+          targetCtx.moveTo(0, y); targetCtx.lineTo(width, y);
+        }
+        targetCtx.stroke();
+      }
+      targetCtx.strokeStyle = "rgba(148, 184, 218, 0.14)";
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx, 0); targetCtx.lineTo(cx, height);
+      targetCtx.moveTo(0, cy); targetCtx.lineTo(width, cy);
+      targetCtx.stroke();
+    } else if (gridType === "polar") {
+      targetCtx.strokeStyle = "rgba(56, 189, 248, 0.11)";
+      targetCtx.lineWidth = Math.max(1, scaleRef * 0.8);
+      targetCtx.beginPath();
+      for (let r = 25; r <= 200; r += 25) {
+        targetCtx.moveTo(cx + r * unitToPx, cy);
+        targetCtx.arc(cx, cy, r * unitToPx, 0, Math.PI * 2);
+      }
+      for (let a = 0; a < 12; a++) {
+        const rad = (a / 12) * Math.PI * 2;
+        targetCtx.moveTo(cx, cy);
+        targetCtx.lineTo(cx + Math.cos(rad) * Math.max(width, height), cy + Math.sin(rad) * Math.max(width, height));
+      }
+      targetCtx.stroke();
+    }
+  }
+
+  function drawSegmentsToContext(targetCtx, segments, width, height, extraScale, extraRotDeg, alphaMul, scaleRef, isExportCanvas) {
+    if (!segments.length) return;
+    const minDim = Math.min(width, height);
+    const unitToPx = (minDim / 250) * state.view.zoom * extraScale;
+    const cx = width * 0.5 + state.view.panX * scaleRef;
+    const cy = height * 0.5 + state.view.panY * scaleRef;
+    const rotRad = (extraRotDeg * Math.PI) / 180;
+
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    targetCtx.scale(unitToPx, -unitToPx);
+    if (rotRad !== 0) targetCtx.rotate(rotRad);
+
+    // Boost line thickness & contrast cleanly on HD/2K export so YUV420 codecs stay razor-sharp
+    const baseDensity = Math.max(isExportCanvas ? 0.24 : 0.16, Math.min(0.55, 76 / Math.max(40, segments.length * 0.2)));
+    const alpha = Math.min(0.92, baseDensity * alphaMul);
+    const pxStroke = isExportCanvas ? (minDim / 680) : (0.72 * scaleRef);
+    targetCtx.lineWidth = pxStroke / unitToPx;
+
+    const buckets = (state.theme === "cad-white" || state.theme === "blueprint") ? 1 : 16;
+    for (let b = 0; b < buckets; b++) {
+      const tMid = buckets === 1 ? 0.5 : (b + 0.5) / buckets;
+      targetCtx.strokeStyle = getSegmentStroke(state.theme, tMid, alpha);
+      targetCtx.beginPath();
+      const bMin = b / buckets;
+      const bMax = (b + 1) / buckets;
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i];
+        if (buckets === 1 || (seg.t >= bMin && seg.t <= bMax)) {
+          targetCtx.moveTo(seg.x1, seg.y1);
+          targetCtx.lineTo(seg.x2, seg.y2);
+        }
+      }
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  function drawMotionHUD(targetCtx, width, height, now, scaleRef) {
+    const accent = getThemeAccentHex(state.theme);
+    const minDim = Math.min(width, height);
+    const uiScale = minDim / 450;
+    const pad = 16 * uiScale;
+
+    targetCtx.save();
+
+    const bLen = 13 * uiScale;
+    targetCtx.strokeStyle = state.playing ? accent : "rgba(148, 184, 218, 0.35)";
+    targetCtx.lineWidth = 1.5 * uiScale;
+    targetCtx.beginPath();
+    targetCtx.moveTo(pad, pad + bLen); targetCtx.lineTo(pad, pad); targetCtx.lineTo(pad + bLen, pad);
+    targetCtx.moveTo(pad, height - pad - bLen); targetCtx.lineTo(pad, height - pad); targetCtx.lineTo(pad + bLen, height - pad);
+    targetCtx.moveTo(width - pad - bLen, height - pad); targetCtx.lineTo(width - pad, height - pad); targetCtx.lineTo(width - pad, height - pad - bLen);
+    targetCtx.stroke();
+
+    targetCtx.font = `600 ${11 * uiScale}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    targetCtx.fillStyle = "rgba(235, 244, 255, 0.9)";
+    const shapeTitle = (SHAPE_LABELS[state.shape] || state.shape).toUpperCase();
+    targetCtx.fillText(shapeTitle, pad + 8 * uiScale, pad + 14 * uiScale);
+
+    targetCtx.font = `500 ${9.5 * uiScale}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    targetCtx.fillStyle = "rgba(148, 184, 218, 0.85)";
+    const p = state.renderParams;
+    const hudLine = `REP ${Math.round(p.repetitions)}  ROT ${Math.round(p.rotationSpan)}°  SCL ${Math.round(p.scale)}%  OVL ${Math.round(p.ovality)}%`;
+    targetCtx.fillText(hudLine, pad + 8 * uiScale, height - pad - 8 * uiScale);
+
+    if (state.fx.shockwave && state.beatPulse > 0.01) {
+      const cx = width * 0.5 + state.view.panX * scaleRef;
+      const cy = height * 0.5 + state.view.panY * scaleRef;
+      const prog = 1 - state.beatPulse;
+      const ringR = lerp(18 * uiScale, minDim * 0.48, easeOutQuart(prog));
+      targetCtx.strokeStyle = accent;
+      targetCtx.globalAlpha = state.beatPulse * 0.55;
+      targetCtx.lineWidth = (2.2 - prog * 1.4) * uiScale;
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.globalAlpha = 1;
+    }
+
+    if (state.playing) {
+      const speedMs = SPEEDS[state.speedIndex];
+      const elapsed = Math.max(0, now - state.lastBeatTime);
+      const ratio = Math.min(1, (elapsed % speedMs) / speedMs);
+      const rx = width - pad - 16 * uiScale;
+      const ry = height - pad - 16 * uiScale;
+      const rr = 8 * uiScale;
+
+      targetCtx.strokeStyle = "rgba(255,255,255,0.14)";
+      targetCtx.lineWidth = 2 * uiScale;
+      targetCtx.beginPath();
+      targetCtx.arc(rx, ry, rr, 0, Math.PI * 2);
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = accent;
+      targetCtx.beginPath();
+      targetCtx.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
+      targetCtx.stroke();
+    }
+
+    targetCtx.restore();
+  }
+
+  function renderSceneToTarget(targetCtx, tCanvas, tCtx, bCanvas, bCtx, width, height, now, scaleRef, isExportCanvas, curSegs, prevSegs) {
+    drawGrid(targetCtx, width, height, GRIDS[state.gridIndex], scaleRef);
+
+    if (state.fx.trails && (state.playing || state.tween.active || state.beatPulse > 0.02)) {
+      tCtx.save();
+      tCtx.globalCompositeOperation = "destination-out";
+      tCtx.fillStyle = "rgba(0, 0, 0, 0.24)";
+      tCtx.fillRect(0, 0, width, height);
+      tCtx.restore();
+    } else {
+      tCtx.clearRect(0, 0, width, height);
+    }
+
+    const kineticScale = state.fx.shockwave ? 1 + 0.045 * state.beatPulse : 1;
+    const kineticRot = state.fx.smoothMorph ? state.whipAngle : 0;
+
+    if (prevSegs && state.shapeTransition.active && state.fx.smoothMorph) {
+      const tr = Math.min(1, (now - state.shapeTransition.startTime) / state.shapeTransition.duration);
+      drawSegmentsToContext(tCtx, prevSegs, width, height, 1 + 0.09 * tr, -tr * 12, 1 - tr, scaleRef, isExportCanvas);
+      const popScale = (0.93 + 0.07 * easeOutBack(tr)) * kineticScale;
+      drawSegmentsToContext(tCtx, curSegs, width, height, popScale, kineticRot, tr, scaleRef, isExportCanvas);
+    } else {
+      drawSegmentsToContext(tCtx, curSegs, width, height, kineticScale, kineticRot, 1, scaleRef, isExportCanvas);
+    }
+
+    if (state.fx.bloom) {
+      const bw = bCanvas.width;
+      const bh = bCanvas.height;
+      bCtx.clearRect(0, 0, bw, bh);
+      bCtx.save();
+      bCtx.filter = isExportCanvas ? "blur(7px)" : "blur(5px)";
+      bCtx.drawImage(tCanvas, 0, 0, bw, bh);
+      bCtx.restore();
+
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = "lighter";
+      targetCtx.globalAlpha = 0.55;
+      targetCtx.drawImage(bCanvas, 0, 0, width, height);
+      targetCtx.restore();
+    }
+
+    targetCtx.drawImage(tCanvas, 0, 0);
+
+    if (state.fx.hud) {
+      drawMotionHUD(targetCtx, width, height, now, scaleRef);
+    }
+  }
+
+  // =========================================================================
+  // 7. ROCK-SOLID AUTO-CYCLE & ANIMATION LOOP (Single performance.now clock)
+  // =========================================================================
+  function triggerRandomBeat(now) {
+    state.lastBeatTime = now;
+
+    // 1. Shape switch (never mutate select while user has dropdown open!)
+    if (!state.locks.shape && !state.isSelectFocused) {
+      const pool = state.ovalPoolOnly ? OVAL_SHAPE_KEYS : ALL_SHAPE_KEYS;
+      const candidates = pool.filter(k => k !== state.shape);
+      const nextShape = candidates.length ? candidates[randInt(0, candidates.length - 1)] : pool[0];
+      if (nextShape !== state.shape) {
+        state.shapeTransition.prevShape = state.shape;
+        state.shapeTransition.active = true;
+        state.shapeTransition.startTime = now;
+        state.shapeTransition.duration = Math.min(SPEEDS[state.speedIndex] * 0.65, 220);
+        state.shape = nextShape;
+        shapeSelect.value = nextShape;
+      }
+    }
+
+    // 2. Auto-cycle palette
+    if (state.fx.autoPalette) {
+      const idx = (THEMES.indexOf(state.theme) + 1) % THEMES.length;
+      setTheme(THEMES[idx]);
+    }
+
+    // 3. Generate random parameters across classic + oval randomizers
+    const isOvalFocus = state.ovalPoolOnly || state.shape.startsWith("oval-");
+    const nextParams = {
+      repetitions:   state.locks.repetitions   ? state.params.repetitions   : randInt(40, 260),
+      rotationSpan:  state.locks.rotationSpan  ? state.params.rotationSpan  : randInt(100, 540),
+      scale:         state.locks.scale         ? state.params.scale         : randInt(72, 176),
+      radialOffset:  state.locks.radialOffset  ? state.params.radialOffset  : randInt(0, 48),
+      sides:         state.locks.sides         ? state.params.sides         : randInt(3, 9),
+      twist:         state.locks.twist         ? state.params.twist         : randInt(-100, 100),
+      ovality:       state.locks.ovality       ? state.params.ovality       : randInt(isOvalFocus ? 44 : 55, 98),
+      pinch:         state.locks.pinch         ? state.params.pinch         : randInt(-36, 36),
+      skew:          state.locks.skew          ? state.params.skew          : randInt(-28, 28),
+      chordHarmonic: state.locks.chordHarmonic ? state.params.chordHarmonic : randInt(2, 9)
+    };
+
+    // Respect slider currently being dragged by the user!
+    if (state.activeDragSlider && state.activeDragSlider in nextParams) {
+      nextParams[state.activeDragSlider] = state.params[state.activeDragSlider];
+    }
+
+    state.params = { ...nextParams };
+
+    if (state.fx.smoothMorph) {
+      state.tween.from = { ...state.renderParams };
+      state.tween.to = { ...nextParams };
+      state.tween.startTime = now;
+      state.tween.duration = Math.min(SPEEDS[state.speedIndex] * 0.88, 340);
+      state.tween.active = true;
+    } else {
+      state.renderParams = { ...nextParams };
+      state.tween.active = false;
+      syncSliderUI(state.renderParams);
+    }
+
+    state.beatPulse = 1.0;
+    state.whipAngle = (Math.random() > 0.5 ? 1 : -1) * 14;
+
+    if (!state.isHoveringHistory) {
+      pushSeedHistory(state.shape, state.params, false);
+    }
+    refreshCADInstructionsAndStats();
+  }
+
+  function syncSliderUI(p) {
+    for (const key of Object.keys(SLIDERS)) {
+      if (state.activeDragSlider === key) continue; // Never fight user's finger/mouse!
+      const v = Math.round(p[key]);
+      SLIDERS[key].el.value = v;
+      SLIDERS[key].val.textContent = v + SLIDERS[key].unit;
+      const min = Number(SLIDERS[key].el.min);
+      const max = Number(SLIDERS[key].el.max);
+      const pct = ((v - min) / (max - min)) * 100;
+      SLIDERS[key].el.style.background = `linear-gradient(90deg, #1ea7f1 ${pct}%, #273749 ${pct}%)`;
+    }
+  }
+
+  let lastFrameClock = performance.now();
+
+  function frameLoop() {
+    const now = performance.now();
+    const dt = Math.min(50, Math.max(0, now - lastFrameClock));
+    lastFrameClock = now;
+
+    if (state.playing) {
+      const interval = SPEEDS[state.speedIndex];
+      const elapsed = now - state.lastBeatTime;
+      beatProgressBar.style.width = `${Math.min(100, Math.max(0, (elapsed / interval) * 100))}%`;
+      if (elapsed >= interval) {
+        triggerRandomBeat(now);
+      }
+    } else {
+      beatProgressBar.style.width = "0%";
+    }
+
+    if (state.tween.active) {
+      const rawT = (now - state.tween.startTime) / state.tween.duration;
+      const t = rawT >= 1 ? 1 : easeOutQuart(Math.max(0, rawT));
+      for (const k of Object.keys(state.renderParams)) {
+        if (state.activeDragSlider === k) continue;
+        state.renderParams[k] = lerp(state.tween.from[k], state.tween.to[k], t);
+      }
+      syncSliderUI(state.renderParams);
+      if (rawT >= 1) state.tween.active = false;
+    }
+
+    if (state.beatPulse > 0) {
+      state.beatPulse = Math.max(0, state.beatPulse - dt / 360);
+    }
+    if (Math.abs(state.whipAngle) > 0.05) {
+      state.whipAngle *= Math.pow(0.84, dt / 16);
+    } else {
+      state.whipAngle = 0;
+    }
+
+    // Generate geometry once per frame for both preview & optional high-res recording
+    const curSegs = generateSegments(state.shape, state.renderParams);
+    let prevSegs = null;
+    if (state.shapeTransition.active && state.fx.smoothMorph) {
+      const tr = (now - state.shapeTransition.startTime) / state.shapeTransition.duration;
+      if (tr < 1) {
+        prevSegs = generateSegments(state.shapeTransition.prevShape, state.renderParams);
+      } else {
+        state.shapeTransition.active = false;
+      }
+    }
+
+    // 1. Render to visible preview canvas
+    renderSceneToTarget(
+      ctx, trailCanvas, trailCtx, bloomCanvas, bloomCtx,
+      mainCanvas.width, mainCanvas.height, now, dpr, false, curSegs, prevSegs
+    );
+
+    // 2. Render to full-resolution 1080p/2K canvas while recording
+    if (state.recorder.active) {
+      const recScaleRef = Math.min(recordCanvas.width, recordCanvas.height) / cssSize;
+      renderSceneToTarget(
+        recCtx, recTrailCanvas, recTrailCtx, recBloomCanvas, recBloomCtx,
+        recordCanvas.width, recordCanvas.height, now, recScaleRef, true, curSegs, prevSegs
+      );
+      const sec = Math.floor((now - state.recorder.startTime) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+      const ss = String(sec % 60).padStart(2, "0");
+      recBtn.textContent = `■ ${mm}:${ss}`;
+    }
+
+    requestAnimationFrame(frameLoop);
+  }
+
+  // =========================================================================
+  // 8. NON-DESTRUCTIVE CAD INSTRUCTIONS, AUTOLISP & TELEMETRY UPDATES
+  // =========================================================================
+  const elCadShapeName = document.getElementById("cadValShapeName");
+  const elCadCmd2 = document.getElementById("cadValCmd2");
+  const elCadSides = document.getElementById("cadValSides");
+  const elCadBaseRadius = document.getElementById("cadValBaseRadius");
+  const elCadScale = document.getElementById("cadValScale");
+  const elCadOvality = document.getElementById("cadValOvality");
+  const elCadOvalCmd = document.getElementById("cadValOvalCmd");
+  const elCadOffset = document.getElementById("cadValOffset");
+  const elCadReps = document.getElementById("cadValReps");
+  const elCadSpan = document.getElementById("cadValSpan");
+  const elCadStep = document.getElementById("cadValStep");
+  const elCadLines = document.getElementById("cadValLines");
+  const elCadTwist = document.getElementById("cadValTwist");
+  const elCadSkew = document.getElementById("cadValSkew");
+
+  function refreshCADInstructionsAndStats() {
+    const p = state.params;
+    const segs = generateSegments(state.shape, p);
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let totalLen = 0;
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      if (s.x1 < minX) minX = s.x1; if (s.x1 > maxX) maxX = s.x1;
+      if (s.x2 < minX) minX = s.x2; if (s.x2 > maxX) maxX = s.x2;
+      if (s.y1 < minY) minY = s.y1; if (s.y1 > maxY) maxY = s.y1;
+      if (s.y2 < minY) minY = s.y2; if (s.y2 > maxY) maxY = s.y2;
+      totalLen += Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+    }
+
+    const widthU = isFinite(minX) ? (maxX - minX).toFixed(1) : "0";
+    const heightU = isFinite(minY) ? (maxY - minY).toFixed(1) : "0";
+    const stepDeg = (p.rotationSpan / Math.max(1, p.repetitions - 1)).toFixed(2);
+
+    statEntities.textContent = segs.length.toLocaleString();
+    statStepAngle.textContent = `${stepDeg}°`;
+    statBounds.textContent = `${widthU} × ${heightU}`;
+    statLength.textContent = `${Math.round(totalLen).toLocaleString()} u`;
+
+    // Update targeted spans in-place (zero DOM destruction!)
+    const shapeLabel = SHAPE_LABELS[state.shape];
+    elCadShapeName.textContent = shapeLabel;
+    elCadCmd2.textContent = state.shape.startsWith("oval-") ? "ELLIPSE / SPLINE" : (state.shape === "circular-spirograph" ? "CIRCLE" : "PLINE / POLYGON");
+    elCadSides.textContent = p.sides;
+    elCadBaseRadius.textContent = (62 * (p.scale / 100)).toFixed(1);
+    elCadScale.textContent = `${p.scale}%`;
+    elCadOvality.textContent = `${p.ovality}%`;
+    elCadOvalCmd.textContent = p.ovality < 99 ? `elliptical scale Y = ${(p.ovality / 100).toFixed(2)}` : "uniform";
+    elCadOffset.textContent = `@${p.radialOffset},${(p.radialOffset * 0.35).toFixed(1)}`;
+    elCadReps.textContent = p.repetitions;
+    elCadSpan.textContent = `${p.rotationSpan}°`;
+    elCadStep.textContent = `${stepDeg}°`;
+    elCadLines.textContent = segs.length.toLocaleString();
+    elCadTwist.textContent = `${p.twist}°`;
+    elCadSkew.textContent = `${p.skew}°`;
+
+    // Only build LISP string when AutoCAD tab is visible (keeps Play/REC ultra fast!)
+    if (state.activeTab === "autocad") {
+      lispCodeBox.textContent = `; AutoCAD Pattern Lab — Live AutoLISP Routine
+; Shape: ${shapeLabel} | Entities: ${segs.length} LINEs
+; Paste into AutoCAD or load via APPLOAD, then run: PATTERNLAB
+
+(defun c:PATTERNLAB ( / oldCmd )
+  (setq oldCmd (getvar "CMDECHO"))
+  (setvar "CMDECHO" 0)
+  (command "_.UNDO" "_Begin")
+  (foreach seg '(
+${segs.slice(0, 12).map(s => `    ((${s.x1.toFixed(3)} ${s.y1.toFixed(3)} 0.0) (${s.x2.toFixed(3)} ${s.y2.toFixed(3)} 0.0))`).join("\n")}
+    ;; ... (${Math.max(0, segs.length - 12)} more segments — click Export DXF for full geometry)
+  )
+    (entmakex (list '(0 . "LINE") '(8 . "PATTERN") (cons 10 (car seg)) (cons 11 (cadr seg))))
+  )
+  (command "_.UNDO" "_End")
+  (setvar "CMDECHO" oldCmd)
+  (command "_.ZOOM" "_Extents")
+  (princ "\\nPatternLab preview lines created.")
+  (princ)
+)`;
+    }
+  }
+
+  // =========================================================================
+  // 9. DXF & SVG EXPORTERS
+  // =========================================================================
+  function downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportDXF() {
+    const segs = generateSegments(state.shape, state.params);
+    const lines = [
+      "0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "0", "ENDSEC",
+      "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", "1",
+      "0", "LAYER", "2", "PATTERN", "70", "0", "62", "7", "6", "CONTINUOUS",
+      "0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"
+    ];
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      lines.push("0", "LINE", "8", "PATTERN", "10", s.x1.toFixed(4), "20", s.y1.toFixed(4), "30", "0.0", "11", s.x2.toFixed(4), "21", s.y2.toFixed(4), "31", "0.0");
+    }
+    lines.push("0", "ENDSEC", "0", "EOF");
+    const stamp = `${state.shape}-rep${state.params.repetitions}-rot${state.params.rotationSpan}`;
+    downloadFile(lines.join("\n"), `pattern-lab-${stamp}.dxf`, "application/dxf");
+    showToast(`Exported ${segs.length} LINE entities to DXF`);
+  }
+
+  function exportSVG() {
+    const segs = generateSegments(state.shape, state.params);
+    const strokeCol = state.theme === "cad-white" ? "#eef4ff" : getThemeAccentHex(state.theme);
+    const svgLines = segs.map(s => `<line x1="${s.x1.toFixed(3)}" y1="${(-s.y1).toFixed(3)}" x2="${s.x2.toFixed(3)}" y2="${(-s.y2).toFixed(3)}" />`).join("\n    ");
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-140 -140 280 280" width="1440" height="1440">
+  <rect x="-140" y="-140" width="280" height="280" fill="#0a121b" />
+  <g stroke="${strokeCol}" stroke-width="0.28" stroke-opacity="0.48" stroke-linecap="round" fill="none">
+    ${svgLines}
+  </g>
+</svg>`;
+    const stamp = `${state.shape}-rep${state.params.repetitions}-rot${state.params.rotationSpan}`;
+    downloadFile(svg, `pattern-lab-${stamp}.svg`, "image/svg+xml");
+    showToast(`Exported ${segs.length} vector lines to SVG`);
+  }
+
+  // =========================================================================
+  // 10. HIGH-QUALITY 1080p / 2K 60FPS VIDEO RECORDER
+  // =========================================================================
+  function toggleRecording() {
+    if (state.recorder.active) stopRecording();
+    else startRecording();
+  }
+
+  function pickBestVideoMime(preferred) {
+    const mp4Types = ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1.42E01E", "video/mp4"];
+    const webmTypes = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const list = preferred === "mp4" ? [...mp4Types, ...webmTypes] : [...webmTypes, ...mp4Types];
+    for (const mime of list) {
+      if (MediaRecorder.isTypeSupported(mime)) {
+        return { mime, ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
+      }
+    }
+    return { mime: "", ext: "webm" };
+  }
+
+  function startRecording() {
+    if (typeof recordCanvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+      showToast("MediaRecorder / captureStream not supported in this browser.");
+      return;
+    }
+
+    const preset = VIDEO_PRESETS[videoResSelect.value] || VIDEO_PRESETS["1080sq"];
+    recordCanvas.width = preset.w;
+    recordCanvas.height = preset.h;
+    recTrailCanvas.width = preset.w;
+    recTrailCanvas.height = preset.h;
+    recBloomCanvas.width = Math.round(preset.w * 0.5);
+    recBloomCanvas.height = Math.round(preset.h * 0.5);
+    recTrailCtx.clearRect(0, 0, preset.w, preset.h);
+
+    const { mime, ext } = pickBestVideoMime(videoCodecSelect.value);
+
+    // Paint initial crisp frame before starting stream
+    const initSegs = generateSegments(state.shape, state.renderParams);
+    renderSceneToTarget(
+      recCtx, recTrailCanvas, recTrailCtx, recBloomCanvas, recBloomCtx,
+      preset.w, preset.h, performance.now(), Math.min(preset.w, preset.h) / cssSize, true, initSegs, null
+    );
+
+    try {
+      const stream = recordCanvas.captureStream(60);
+      const options = mime
+        ? { mimeType: mime, videoBitsPerSecond: preset.bps }
+        : { videoBitsPerSecond: preset.bps };
+      const mr = new MediaRecorder(stream, options);
+
+      state.recorder.chunks = [];
+      state.recorder.ext = ext;
+      mr.ondataavailable = e => { if (e.data && e.data.size > 0) state.recorder.chunks.push(e.data); };
+      mr.onstop = () => {
+        const blob = new Blob(state.recorder.chunks, { type: mime || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `autocad-pattern-lab-${preset.label}-${Date.now()}.${state.recorder.ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(`Saved ${preset.w}×${preset.h} (${(preset.bps / 1e6).toFixed(0)} Mbps) .${state.recorder.ext}!`);
+      };
+
+      // Use 1000ms chunking for clean GOP lookahead & sharp lines
+      mr.start(1000);
+      state.recorder.mediaRecorder = mr;
+      state.recorder.active = true;
+      state.recorder.startTime = performance.now();
+      state.recorder.width = preset.w;
+      state.recorder.height = preset.h;
+      recBtn.classList.add("is-recording");
+      recBtn.textContent = "■ 00:00";
+      liveDot.classList.add("recording");
+      statusText.textContent = `REC ${preset.label}`;
+      showToast(`Recording ${preset.w}×${preset.h} @ ${(preset.bps / 1e6).toFixed(0)} Mbps (${ext.toUpperCase()})`);
+    } catch (err) {
+      showToast("Could not start video recorder: " + err.message);
+    }
+  }
+
+  function stopRecording() {
+    if (!state.recorder.active) return;
+    state.recorder.active = false;
+    try { state.recorder.mediaRecorder.stop(); } catch {}
+    recBtn.classList.remove("is-recording");
+    recBtn.textContent = "● REC";
+    liveDot.classList.remove("recording");
+    statusText.textContent = state.playing ? `AUTO ${(SPEEDS[state.speedIndex]/1000).toFixed(2).replace(/\.?0+$/,"")}s` : "READY";
+  }
+
+  // =========================================================================
+  // 11. NON-DESTRUCTIVE SEED HISTORY
+  // =========================================================================
+  function createSeedButton(item) {
+    const btn = document.createElement("button");
+    btn.className = "seed-pill";
+    const prefix = item.isBookmark ? "★ " : "";
+    const shortName = SHAPE_LABELS[item.shape].split(" ")[0];
+    btn.textContent = `${prefix}${shortName} • ${item.params.repetitions} / ${item.params.ovality}%`;
+    btn.title = `Apply ${SHAPE_LABELS[item.shape]}`;
+    btn.addEventListener("click", () => {
+      // Applying a seed does NOT break Play mode!
+      state.shapeTransition.prevShape = state.shape;
+      state.shapeTransition.active = true;
+      state.shapeTransition.startTime = performance.now();
+      state.shapeTransition.duration = 200;
+      state.shape = item.shape;
+      shapeSelect.value = item.shape;
+      state.params = { ...item.params };
+      state.tween.from = { ...state.renderParams };
+      state.tween.to = { ...item.params };
+      state.tween.startTime = performance.now();
+      state.tween.duration = 260;
+      state.tween.active = true;
+      state.lastBeatTime = performance.now();
+      refreshCADInstructionsAndStats();
+    });
+    return btn;
+  }
+
+  function pushSeedHistory(shape, params, isBookmark = false) {
+    const placeholder = document.getElementById("historyPlaceholder");
+    if (placeholder) placeholder.remove();
+
+    const entry = { shape, params: { ...params }, isBookmark };
+    state.history.unshift(entry);
+    const btn = createSeedButton(entry);
+    historyList.prepend(btn);
+
+    while (state.history.length > 12) {
+      state.history.pop();
+      if (historyList.lastElementChild) historyList.lastElementChild.remove();
+    }
+  }
+
+  historyList.addEventListener("mouseenter", () => { state.isHoveringHistory = true; });
+  historyList.addEventListener("mouseleave", () => { state.isHoveringHistory = false; });
+
+  // =========================================================================
+  // 12. UI EVENT LISTENERS (ZERO UNWANTED PAUSES!)
+  // =========================================================================
+  function setPlaying(play) {
+    state.playing = play;
+    if (play) {
+      playBtn.classList.add("is-playing");
+      playBtn.innerHTML = "❚❚ Pause";
+      labCard.classList.add("playing-glow");
+      liveDot.classList.add("playing");
+      const secStr = (SPEEDS[state.speedIndex] / 1000).toFixed(2).replace(/\.?0+$/, "");
+      if (!state.recorder.active) statusText.textContent = `AUTO ${secStr}s`;
+      triggerRandomBeat(performance.now());
+    } else {
+      playBtn.classList.remove("is-playing");
+      playBtn.innerHTML = "▶ Play";
+      labCard.classList.remove("playing-glow");
+      liveDot.classList.remove("playing");
+      if (!state.recorder.active) statusText.textContent = "READY";
+    }
+  }
+
+  function setTheme(themeName) {
+    state.theme = themeName;
+    document.querySelectorAll(".theme-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.theme === themeName);
+    });
+  }
+
+  function setOvalPool(on) {
+    state.ovalPoolOnly = on;
+    ovalPoolBtn.classList.toggle("active", on);
+    ovalPoolBtn.textContent = on ? "🥚 Ovals Pool: ON (10)" : "🥚 Ovals Pool: Off";
+  }
+
+  playBtn.addEventListener("click", () => setPlaying(!state.playing));
+
+  speedBtn.addEventListener("click", () => {
+    state.speedIndex = (state.speedIndex + 1) % SPEEDS.length;
+    const secStr = (SPEEDS[state.speedIndex] / 1000).toFixed(2).replace(/\.?0+$/, "");
+    speedBtn.textContent = `⚡ ${secStr}s`;
+    if (state.playing && !state.recorder.active) statusText.textContent = `AUTO ${secStr}s`;
+    showToast(`Auto-cycle speed set to ${secStr}s`);
+  });
+
+  diceBtn.addEventListener("click", () => triggerRandomBeat(performance.now()));
+  recBtn.addEventListener("click", toggleRecording);
+
+  cinemaBtn.addEventListener("click", () => {
+    const on = workspace.classList.toggle("cinema-mode");
+    cinemaBtn.classList.toggle("active", on);
+    cinemaBtn.textContent = on ? "⤡ Studio" : "⤢ Cinema";
+  });
+
+  ovalPoolBtn.addEventListener("click", () => {
+    setOvalPool(!state.ovalPoolOnly);
+    showToast(state.ovalPoolOnly ? "Randomizer focused on 10 Geometric Oval shapes" : "Randomizer using all 16 shapes");
+  });
+
+  ovalQuickBtn.addEventListener("click", () => {
+    setOvalPool(true);
+    if (!state.playing) setPlaying(true);
+    else triggerRandomBeat(performance.now());
+    showToast("Running 10 Geometric Oval Randomizers!");
+  });
+
+  // Shape select: track focus so Play doesn't overwrite dropdown while open, and NEVER pause Play!
+  shapeSelect.addEventListener("focus", () => { state.isSelectFocused = true; });
+  shapeSelect.addEventListener("blur", () => { state.isSelectFocused = false; });
+  shapeSelect.addEventListener("change", () => {
+    state.isSelectFocused = false;
+    shapeSelect.blur();
+    state.shapeTransition.prevShape = state.shape;
+    state.shapeTransition.active = true;
+    state.shapeTransition.startTime = performance.now();
+    state.shapeTransition.duration = 200;
+    state.shape = shapeSelect.value;
+    state.beatPulse = 0.8;
+    state.lastBeatTime = performance.now();
+    refreshCADInstructionsAndStats();
+  });
+
+  lockShapeBtn.addEventListener("click", () => {
+    state.locks.shape = !state.locks.shape;
+    lockShapeBtn.classList.toggle("locked", state.locks.shape);
+    lockShapeBtn.textContent = state.locks.shape ? "🔒 Shape Locked" : "🔓 Auto-Shape";
+  });
+
+  // Sliders: allow smooth live tweaking even during Play without ever stopping Play!
+  for (const key of Object.keys(SLIDERS)) {
+    const el = SLIDERS[key].el;
+    el.addEventListener("pointerdown", () => { state.activeDragSlider = key; });
+    el.addEventListener("input", () => {
+      const v = Number(el.value);
+      state.params[key] = v;
+      state.renderParams[key] = v;
+      if (state.tween.active) state.tween.to[key] = v;
+      SLIDERS[key].val.textContent = v + SLIDERS[key].unit;
+      const min = Number(el.min), max = Number(el.max);
+      const pct = ((v - min) / (max - min)) * 100;
+      el.style.background = `linear-gradient(90deg, #1ea7f1 ${pct}%, #273749 ${pct}%)`;
+      refreshCADInstructionsAndStats();
+    });
+  }
+
+  function releaseDragSlider() { state.activeDragSlider = null; }
+  window.addEventListener("pointerup", releaseDragSlider);
+  window.addEventListener("pointercancel", releaseDragSlider);
+  window.addEventListener("blur", releaseDragSlider);
+
+  document.querySelectorAll(".lock-btn[data-lock]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.lock;
+      state.locks[k] = !state.locks[k];
+      btn.classList.toggle("locked", state.locks[k]);
+      btn.textContent = state.locks[k] ? "🔒" : "🔓";
+    });
+  });
+
+  resetBtn.addEventListener("click", () => {
+    state.shape = "angular-polygon";
+    shapeSelect.value = "angular-polygon";
+    state.params = { ...DEFAULT_PARAMS };
+    state.tween.from = { ...state.renderParams };
+    state.tween.to = { ...DEFAULT_PARAMS };
+    state.tween.startTime = performance.now();
+    state.tween.duration = 320;
+    state.tween.active = true;
+    state.view.zoom = 1;
+    state.view.panX = 0;
+    state.view.panY = 0;
+    zoomResetBtn.textContent = "100%";
+    refreshCADInstructionsAndStats();
+    showToast("Reset to default Angular polygon array");
+  });
+
+  exportDxfBtn.addEventListener("click", exportDXF);
+  exportSvgBtn.addEventListener("click", exportSVG);
+
+  saveBookmarkBtn.addEventListener("click", () => {
+    pushSeedHistory(state.shape, state.params, true);
+    showToast("Pattern bookmarked to Seed History");
+  });
+
+  clearHistoryBtn.addEventListener("click", () => {
+    state.history = [];
+    historyList.innerHTML = `<span class="field-label" id="historyPlaceholder">Press Play or ★ Save to capture patterns here.</span>`;
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.activeTab = btn.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      if (state.activeTab === "autocad") refreshCADInstructionsAndStats();
+    });
+  });
+
+  document.querySelectorAll(".fx-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const k = chip.dataset.fx;
+      state.fx[k] = !state.fx[k];
+      chip.classList.toggle("active", state.fx[k]);
+    });
+  });
+
+  document.querySelectorAll(".theme-btn").forEach(btn => {
+    btn.addEventListener("click", () => setTheme(btn.dataset.theme));
+  });
+
+  document.getElementById("presetReelBtn").addEventListener("click", () => {
+    state.speedIndex = 0;
+    speedBtn.textContent = "⚡ 0.4s";
+    setOvalPool(true);
+    setTheme("cyber-neon");
+    Object.assign(state.fx, {
+      smoothMorph: true, trails: true, shockwave: true,
+      bloom: true, hud: true, autoPalette: true
+    });
+    document.querySelectorAll(".fx-chip").forEach(c => c.classList.toggle("active", state.fx[c.dataset.fx]));
+    if (!state.playing) setPlaying(true);
+    else triggerRandomBeat(performance.now());
+    showToast("Kinetic Oval Reel started (0.4s + Neon FX)");
+  });
+
+  document.getElementById("presetBlueprintBtn").addEventListener("click", () => {
+    setTheme("blueprint");
+    Object.assign(state.fx, {
+      smoothMorph: true, trails: false, shockwave: false,
+      bloom: false, hud: true, autoPalette: false
+    });
+    document.querySelectorAll(".fx-chip").forEach(c => c.classList.toggle("active", state.fx[c.dataset.fx]));
+    showToast("Blueprint Classic mode active");
+  });
+
+  copyLispBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(lispCodeBox.textContent);
+      showToast("AutoLISP code copied to clipboard!");
+    } catch {
+      showToast("Select and copy the AutoLISP code from the box.");
+    }
+  });
+
+  gridCycleBtn.addEventListener("click", () => {
+    state.gridIndex = (state.gridIndex + 1) % GRIDS.length;
+    gridCycleBtn.textContent = `Grid: ${["Rect", "Polar", "Off"][state.gridIndex]}`;
+  });
+
+  zoomResetBtn.addEventListener("click", () => {
+    state.view.zoom = 1;
+    state.view.panX = 0;
+    state.view.panY = 0;
+    zoomResetBtn.textContent = "100%";
+  });
+
+  // Pointer Events for smooth mouse + touch Pan/Zoom
+  canvasStage.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.9;
+    state.view.zoom = Math.max(0.35, Math.min(4.5, state.view.zoom * factor));
+    zoomResetBtn.textContent = `${Math.round(state.view.zoom * 100)}%`;
+  }, { passive: false });
+
+  canvasStage.addEventListener("pointerdown", e => {
+    if (e.target !== mainCanvas) return;
+    state.view.dragging = true;
+    state.view.pointerId = e.pointerId;
+    state.view.dragStartX = e.clientX;
+    state.view.dragStartY = e.clientY;
+    state.view.panStartX = state.view.panX;
+    state.view.panStartY = state.view.panY;
+    canvasStage.setPointerCapture(e.pointerId);
+  });
+
+  canvasStage.addEventListener("pointermove", e => {
+    if (!state.view.dragging || e.pointerId !== state.view.pointerId) return;
+    state.view.panX = state.view.panStartX + (e.clientX - state.view.dragStartX);
+    state.view.panY = state.view.panStartY + (e.clientY - state.view.dragStartY);
+  });
+
+  function stopCanvasDrag(e) {
+    if (state.view.dragging && e.pointerId === state.view.pointerId) {
+      state.view.dragging = false;
+      try { canvasStage.releasePointerCapture(e.pointerId); } catch {}
+    }
+  }
+  canvasStage.addEventListener("pointerup", stopCanvasDrag);
+  canvasStage.addEventListener("pointercancel", stopCanvasDrag);
+
+  canvasStage.addEventListener("dblclick", () => {
+    state.view.zoom = 1;
+    state.view.panX = 0;
+    state.view.panY = 0;
+    zoomResetBtn.textContent = "100%";
+  });
+
+  // =========================================================================
+  // 13. BOOTSTRAP
+  // =========================================================================
+  syncSliderUI(state.renderParams);
+  refreshCADInstructionsAndStats();
+  requestAnimationFrame(frameLoop);
+})();
+</script>
+</body>
+</html>
